@@ -1,11 +1,6 @@
 #![windows_subsystem = "windows"]
 #![allow(dead_code)]
 
-// QAnim — панель управления.
-// Интерфейс целиком рисуется программно (сглаженные фигуры в DIB-буфере),
-// анимации идут от одного таймера, который работает только пока что-то движется.
-// Нативным остаётся только поле часового пояса (EDIT), перекрашенное под тему.
-
 use std::collections::VecDeque;
 use std::env;
 use std::fs;
@@ -20,8 +15,6 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
-
-// ───────────────────────── FFI, которых нет в включённых features ─────────────────────────
 
 #[repr(C)]
 struct TrackMouse {
@@ -66,8 +59,6 @@ extern "system" {
 extern "system" {
     fn GetLocalTime(t: *mut SysTime);
 }
-
-// ───────────────────────── данные режимов и шрифтов ─────────────────────────
 
 const VISUALS: &[&str] = &["cava", "rain", "cmatrix", "lava", "pipes", "pixel", "pclock", "tree"];
 
@@ -329,11 +320,11 @@ impl ModeSlot {
     }
 }
 
-// ───────────────────────── цвета и темы ─────────────────────────
+//темы
 
 type Col = (u8, u8, u8);
 
-/// Закатный градиент: малиново-розовый -> оранжевый -> янтарь
+///градиент: малиново-розовый -> оранжевый -> янтарь
 const SUN: [Col; 3] = [(222, 58, 116), (244, 100, 64), (252, 158, 50)];
 const SUN_MID: Col = (244, 100, 64);
 const WHITE: Col = (255, 255, 255);
@@ -493,7 +484,7 @@ fn pack(c: Col) -> u32 {
     ((c.0 as u32) << 16) | ((c.1 as u32) << 8) | (c.2 as u32)
 }
 
-// ───────────────────────── геометрия ─────────────────────────
+//геометрия
 
 const W: i32 = 800;
 const H: i32 = 560;
@@ -585,8 +576,6 @@ struct Tile {
 fn pxs(sc: f32, v: i32) -> i32 {
     (v as f32 * sc).round() as i32
 }
-
-// ───────────────────────── рисование: сглаженные фигуры + текст ─────────────────────────
 
 enum Shape {
     Fill(Area, Col, f32),
@@ -812,7 +801,6 @@ impl Shape {
     }
 }
 
-// ───────────────────────── состояние окна ─────────────────────────
 
 struct GuiState {
     hwnd: HWND,
@@ -836,7 +824,7 @@ struct GuiState {
     field_brush: HBRUSH,
     edit: HWND,
 
-    // раскладка
+    //раскладка
     items: Vec<Item>,
     tiles: Vec<Tile>,
     defs: Vec<Def>,
@@ -851,13 +839,13 @@ struct GuiState {
     tracking: bool,
     mx: i32,
 
-    // тема
+    //тема
     theme_idx: usize,
     theme_from: Theme,
     theme_to: Theme,
     theme_k: f32,
 
-    // анимации
+    //анимации
     anim_on: bool,
     hov: Vec<(Target, f32)>,
     press_amt: f32,
@@ -1057,7 +1045,6 @@ impl GuiState {
         self.hov.iter().find(|(k, _)| *k == t).map(|(_, v)| *v).unwrap_or(0.0)
     }
 
-    // ── раскладка ──
 
     fn relayout(&mut self) {
         let mode = VISUALS[self.active_tab];
@@ -1212,8 +1199,6 @@ impl GuiState {
         (tx0, pitch, n)
     }
 
-    // ── тема и шрифты ──
-
     fn apply_frame_theme(&self, th: &Theme) {
         unsafe {
             let dark: i32 = if is_dark(th.bg) { 1 } else { 0 };
@@ -1277,8 +1262,6 @@ impl GuiState {
         self.refresh();
     }
 
-    // ── поле часового пояса ──
-
     fn pclock_idx(&self) -> Option<usize> {
         VISUALS.iter().position(|&m| m == "pclock")
     }
@@ -1306,8 +1289,6 @@ impl GuiState {
         self.slots[i].cfg.tz = t.clone();
         self.apply_change(format!("Часовой пояс: {t}"));
     }
-
-    // ── действия ──
 
     fn apply_change(&mut self, msg: String) {
         save_cfg(&self.live_cfg_path, &self.slots);
@@ -1454,8 +1435,6 @@ impl GuiState {
         self.kick();
     }
 
-    // ── мышь ──
-
     fn on_down(&mut self, x: i32, y: i32) -> bool {
         self.mx = x;
         match self.hit(x, y) {
@@ -1517,7 +1496,7 @@ impl GuiState {
         self.kick();
     }
 
-    // ── анимации ──
+    //анимации
 
     fn tick(&mut self) {
         let mut busy = false;
@@ -1598,8 +1577,6 @@ impl GuiState {
             }
         }
     }
-
-    // ── отрисовка ──
 
     fn scene(&self, pt: &mut Painter, th: &Theme) {
         let p = |v: i32| self.px(v);
@@ -1959,7 +1936,7 @@ impl Drop for GuiState {
     }
 }
 
-// ───────────────────────── запуск ─────────────────────────
+//запуск
 
 fn core_args(slot: &ModeSlot) -> Vec<String> {
     let c = &slot.cfg;
@@ -2245,8 +2222,6 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam:
     DefWindowProcW(hwnd, msg, wparam, lparam)
 }
 
-// ───────────────────────── утилиты ─────────────────────────
-
 unsafe fn make_font(height: i32, weight: i32, face: &str, mono: bool) -> HFONT {
     let pitch = if mono { FIXED_PITCH | FF_MODERN } else { DEFAULT_PITCH | FF_SWISS };
     CreateFontW(
@@ -2283,8 +2258,6 @@ unsafe fn read_text(hwnd: HWND) -> String {
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
-
-// ───────────────────────── конфиг ─────────────────────────
 
 fn json_esc(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
