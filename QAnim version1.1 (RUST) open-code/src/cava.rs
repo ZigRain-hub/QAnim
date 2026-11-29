@@ -206,7 +206,7 @@ impl Cava {
         app
     }
 
-    /// Позволяет подавать готовые моно-сэмплы f32 извне (например из своего аудиопотока)
+    /// Позволяет подавать готовые  моносемплы f32 извне (например из своего аудиопотока, хотя пока что работает баганно)
     pub fn push_samples(&self, samples: &[f32], sample_rate: f32) {
         if samples.is_empty() {
             return;
@@ -351,7 +351,7 @@ impl Cava {
         self.close_audio();
         self.stop_flag.store(false, Ordering::SeqCst);
 
-        // Встроенный генератор синтетического сигнала для проверки спектра и FFT без внешних аудио-крейтов
+        //генератор синтетического сигнала для проверки спектра
         let shared = Arc::clone(&self.shared);
         let stop = Arc::clone(&self.stop_flag);
         self.fallback = true;
