@@ -12,11 +12,11 @@ pub const MAX_LEN: usize = 20;
 pub const REFERENCE_ROWS: f64 = 54.0;
 pub const LIVE_POLL_INTERVAL_SECS: f64 = 0.2;
 
-/// Строго одноячеечные символы (не ломают сетку в Windows / VT терминалах).
+///строго одноячеечные символы (не ломают сетку в Windows / VT терминалах, из за большинства багов решил не встраивать символы KATAKANA_GLYPHS).
 pub const ASCII_GLYPHS: &[u8] =
     b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-=<>?/\\|";
 
-/// Опциональный набор катаканы (включается отдельно, если шрифт корректно держит ширину).
+///(включается отдельно, если шрифт корректно держит ширину).
 pub const KATAKANA_GLYPHS: &[char] = &[
     'ア', 'イ', 'ウ', 'エ', 'オ', 'カ', 'キ', 'ク', 'ケ', 'コ',
     'サ', 'シ', 'ス', 'セ', 'ソ', 'タ', 'チ', 'ツ', 'テ', 'ト',
@@ -388,7 +388,6 @@ impl Matrix {
         let mut min_head = 0.0_f64;
         for d in &self.drops {
             if d.col == col {
-                // Держим зазор минимум в длину хвоста + пару строк, чтобы потоки не сливались
                 let bottom_limit = d.pos - (d.length as f64) - 4.0;
                 if bottom_limit < min_head {
                     min_head = bottom_limit;
@@ -529,8 +528,6 @@ impl Matrix {
             let old_head = d.pos.floor() as i32;
             d.pos += d.speed * spd * dt * height_factor;
             let new_head = d.pos.floor() as i32;
-
-            // Обновляем символ только в ячейках, куда только что дошла голова капли
             if new_head > old_head && d.col < self.grid.len() {
                 let start_y = (old_head + 1).max(0) as usize;
                 let end_y = new_head.min((rows as i32) - 1);
