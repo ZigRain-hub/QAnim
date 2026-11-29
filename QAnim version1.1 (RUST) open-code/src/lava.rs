@@ -25,7 +25,7 @@ impl Default for LavaConfig {
     fn default() -> Self {
         Self {
             color: "fire".to_string(),
-            interval_ms: 17, // ~60 FPS по умолчанию, как в lava.py
+            interval_ms: 17,
             speed: 1.0,
             blobs: 6,
             heat: 1.0,
@@ -441,7 +441,7 @@ impl Lava {
         let w = self.w;
         let t = self.t;
 
-        // Тепловая конвекция и плавное блуждание в стиле Hyprland
+        //епловая конвекция
         for b in &mut self.blobs {
             if b.y < h * 0.5 {
                 b.heat -= 0.006 * k * heat_mult;
@@ -461,8 +461,6 @@ impl Lava {
             b.vy *= 0.965;
             b.vx *= 0.97;
         }
-
-        // Интеграция координат и отражение от границ
         for b in &mut self.blobs {
             b.x += b.vx * k * speed;
             b.y += b.vy * k * speed;
@@ -483,7 +481,7 @@ impl Lava {
             }
         }
 
-        // Деление капель при достижении порога охлаждения/возраста
+        //деление капель при достижении порога
         let mut new_blobs = Vec::new();
         let cur_len = self.blobs.len();
         for b in &mut self.blobs {
@@ -521,7 +519,6 @@ impl Lava {
         if val <= FIELD_THRESHOLD || self.palette.is_empty() {
             return None;
         }
-        // Нормируем интенсивность над порогом (0.75 -> 2.1+) для плавного градиента ядра
         let norm = ((val - FIELD_THRESHOLD) / 1.35).clamp(0.0, 1.0);
         let p0 = self.palette[0];
         let p1 = self.palette[1.min(self.palette.len() - 1)];
